@@ -6,6 +6,8 @@ import com.example.examen2parcial.data.mapper.BoletinMapper
 import com.example.examen2parcial.data.mapper.CatalogoMapper
 import com.example.examen2parcial.data.remote.*
 import com.example.examen2parcial.model.*
+import com.example.examen2parcial.data.local.FavoritoDao
+import com.example.examen2parcial.data.local.FavoritoEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -24,7 +26,13 @@ class RepositoriosTest {
                 listOf(ProductoDto(1, "Cuaderno", "3.00".toBigDecimal()))
             )
         }
-        val repo = CatalogoRemotoRepository(productos, cambios, CatalogoMapper())
+        val dao = object : FavoritoDao {
+            override fun observarFavoritos(): Nothing = error("La consulta remota accedió a Room")
+            override fun observarIds(): Nothing = error("La consulta remota accedió a Room")
+            override suspend fun guardar(favorito: FavoritoEntity): Nothing = error("Escritura inesperada")
+            override suspend fun quitar(id: Int): Nothing = error("Borrado inesperado")
+        }
+        val repo = CatalogoRemotoRepository(productos, cambios, CatalogoMapper(), dao)
         val esperado = ProductoConPrecios(1, "Cuaderno", "3.00".toBigDecimal(), "2.72".toBigDecimal(), null)
         assertEquals(Resultado.Exito(listOf(esperado)), repo.obtenerCatalogo())
     }
